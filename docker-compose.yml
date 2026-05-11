@@ -1,0 +1,19 @@
+version: "3.9"
+
+services:
+  app:
+    build: .
+    ports:
+      - "8001:8001"
+    volumes:
+      - .:/app
+      - sessions_data:/app/.sessions
+      - rag_index:/app/rag_index.db
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8001
+    restart: unless-stopped
+
+volumes:
+  sessions_data:
+  rag_index:

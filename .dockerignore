@@ -1,0 +1,9 @@
+__pycache__
+*.pyc
+.env
+.git
+.sessions/*
+!.sessions/.gitkeep
+rag_index.db
+node_modules
+.venv

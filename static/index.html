@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TRAE SOLO</title>
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#1a1b1d">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%2332f08c'/><text x='16' y='23' font-size='20' font-weight='bold' text-anchor='middle' fill='%230c0c0d'>T</text></svg>">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <link rel="stylesheet" href="/css/chat.css?v=3">
+</head>
+<body>
+    <div class="app-root">
+        <header class="app-header">
+            <div class="app-header__title">
+                <span class="status-dot"></span>
+                TRAE SOLO
+            </div>
+            <div class="mount-bar" id="mount-bar">
+                <button class="mount-btn" id="pick-folder-btn" onclick="pickFolder()">📂 选择文件夹</button>
+                <span class="mount-status" id="mount-status"></span>
+                <span class="rag-status" id="rag-status" style="display:none"></span>
+            </div>
+            <div class="app-header__actions">
+                <button class="toolbar-btn" id="reindex-btn" onclick="reindexFolder()" title="重新索引" style="display:none">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                </button>
+            </div>
+        </header>
+
+        <div class="app-body">
+            <aside class="sidebar sidebar--left" id="sidebar-left">
+                <div class="sidebar-header">
+                    <span class="sidebar-header__title">会话</span>
+                    <div class="sidebar-header__actions">
+                        <button class="toolbar-btn" onclick="newSession()" title="新建会话">
+                            <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 1v14M1 8h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                        </button>
+                        <button class="toolbar-btn" onclick="toggleLeftSidebar()" title="收起">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="sidebar-list" id="session-list"></div>
+            </aside>
+
+            <button class="sidebar-toggle sidebar-toggle--left" id="toggle-left" onclick="toggleLeftSidebar()" style="display:none">☰</button>
+
+            <main class="main-area" id="main-area">
+        <div id="messages" class="messages-container">
+            <div class="message message--ai animate-in">
+                <div class="message__header">
+                    <div class="message__avatar message__avatar--ai">AI</div>
+                    <span>Assistant</span>
+                    <div class="message__actions">
+                        <button class="msg-action-btn" onclick="copyMessageContent(this)" title="复制">📋</button>
+                    </div>
+                </div>
+                <div class="message__bubble">你好！请在下方向我提问。</div>
+            </div>
+
+            <div id="typing-area" class="typing-area message message--ai">
+                <div class="message__header">
+                    <div class="message__avatar message__avatar--ai">AI</div>
+                    <span>Assistant</span>
+                </div>
+                <div class="message__bubble">
+                    <div class="typing-indicator">
+                        <div class="thinking-dots"><span></span><span></span><span></span></div>
+                        <span>AI 正在思考</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="ai-bubble" class="message message--ai" style="display:none;">
+                <div class="message__header">
+                    <div class="message__avatar message__avatar--ai">AI</div>
+                    <span>Assistant</span>
+                </div>
+                <div class="message__bubble">
+                    <span id="typewriter-text"></span>
+                    <span id="cursor" class="typewriter-cursor"></span>
+                </div>
+            </div>
+
+            <div id="retry-banner" class="banner banner--reconnecting">
+                <span>网络不稳定，正在重试...</span>
+            </div>
+
+            <div id="failed-banner" class="banner banner--failed">
+                <span>连接失败，</span>
+                <button onclick="retryLastMessage()">点击重试</button>
+            </div>
+            <div id="scroll-sentinel" style="height:1px;flex-shrink:0;"></div>
+        </div>
+        <button id="scroll-down-btn" class="scroll-down-btn" onclick="document.getElementById('messages').scrollTo({top:document.getElementById('messages').scrollHeight,behavior:'smooth'})" style="display:none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+
+        <div class="input-area">
+            <div class="input-container">
+                <div class="input-wrapper">
+                    <textarea id="user-input"
+                              name="message"
+                              rows="1"
+                              placeholder="输入消息后按 Enter 发送..."></textarea>
+                    <button class="send-btn" id="send-btn" onclick="sendMessage()">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M1.5 8l13-6.5-4 13L7 9l4.5-4.5L5 8l-3.5 0z" fill="currentColor"/></svg>
+                    </button>
+                </div>
+                <div class="input-toolbar">
+                    <button class="toolbar-btn" id="voice-btn" onclick="toggleVoiceInput()" title="语音输入">
+                        <svg id="voice-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+            </main>
+
+            <button class="sidebar-toggle sidebar-toggle--right" id="toggle-right" onclick="toggleRightPanel()">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+
+            <aside class="sidebar sidebar--right" id="sidebar-right">
+                <div class="sidebar-header">
+                    <span class="sidebar-header__title">信息</span>
+                    <button class="toolbar-btn" onclick="toggleRightPanel()" title="收起">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                    </button>
+                </div>
+                <div class="panel-content">
+                    <div class="panel-section">
+                        <div class="panel-label">模型</div>
+                        <select class="panel-select" id="model-select" onchange="onModelChange()"></select>
+                    </div>
+                    <div class="panel-section">
+                        <div class="panel-label">对话上下文</div>
+                        <div class="panel-stat" id="ctx-stat-chars">—</div>
+                        <div class="panel-stat" id="ctx-stat-tokens">—</div>
+                    </div>
+                    <div class="panel-section">
+                        <div class="panel-label">RAG 索引</div>
+                        <div class="panel-stat" id="rag-stat-files">—</div>
+                        <div class="panel-stat" id="rag-stat-chunks">—</div>
+                    </div>
+                    <div class="panel-section">
+                        <div class="panel-label">会话 Token 消耗</div>
+                        <div class="panel-stat">输入: <span id="session-input-tokens">0</span></div>
+                        <div class="panel-stat">输出: <span id="session-output-tokens">0</span></div>
+                    </div>
+                    <div class="panel-section">
+                        <div class="panel-label">挂载路径</div>
+                        <div class="panel-stat panel-stat--path" id="panel-mount-path">未挂载</div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="/js/stream-manager.js?v=3"></script>
+    <script src="/js/app.js?v=3"></script>
+
+    <!-- Diff Overlay -->
+    <div class="diff-overlay" id="diff-overlay">
+        <div class="diff-overlay__backdrop" onclick="closeDiffOverlay()"></div>
+        <div class="diff-overlay__panel">
+            <div class="diff-overlay__header">
+                <span class="diff-overlay__title">📝 文件差异预览: <span id="diff-path"></span></span>
+                <div class="diff-overlay__actions">
+                    <button class="diff-overlay__btn diff-overlay__btn--reject" onclick="closeDiffOverlay()">取消</button>
+                    <button class="diff-overlay__btn diff-overlay__btn--accept" onclick="confirmDiffApply()">确认应用</button>
+                </div>
+            </div>
+            <div class="diff-overlay__body" id="diff-content"></div>
+        </div>
+    </div>
+</body>
+</html>
